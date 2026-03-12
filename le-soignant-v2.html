@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Le Soignant</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;}
+#title{position:fixed;inset:0;background:linear-gradient(160deg,#0a0814,#1a0a24);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:999;padding:20px;}
+#title .emo{font-size:60px;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+#title h1{font-family:'Press Start 2P',monospace;font-size:clamp(11px,4.5vw,22px);color:#f9a8d4;text-shadow:0 0 20px #f9a8d4,3px 3px 0 #9d174d;text-align:center;line-height:1.9;}
+#title .sub{color:#c4b5fd;font-size:17px;text-align:center;line-height:1.7;max-width:310px;}
+#title .hint{color:#86efac;font-size:14px;text-align:center;line-height:1.9;}
+#startbtn{font-family:'Press Start 2P',monospace;font-size:11px;background:#7c3aed;color:#fff;border:none;padding:13px 26px;cursor:pointer;box-shadow:4px 4px 0 #4c1d95;animation:blink 1s step-end infinite;margin-top:6px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+#startbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #4c1d95;}
+#game{display:none;width:100%;height:100%;flex-direction:column;}
+#hud{background:#0d0b1a;border-bottom:2px solid #2d2550;padding:4px 8px;flex-shrink:0;display:flex;flex-direction:column;gap:3px;}
+#hud-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+#fbox{font-family:'Press Start 2P',monospace;font-size:10px;padding:3px 7px;border:2px solid #ef4444;color:#ef4444;background:rgba(239,68,68,0.08);flex-shrink:0;animation:fp 1.5s ease-in-out infinite;}
+@keyframes fp{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+#urg{font-family:'Press Start 2P',monospace;font-size:8px;background:#ef4444;color:#fff;padding:3px 7px;display:none;animation:ub .5s step-end infinite;}
+@keyframes ub{0%,100%{opacity:1}50%{opacity:0}}
+#dinf{font-size:13px;color:#a78bfa;margin-left:auto;flex-shrink:0;}
+#sbox{font-family:'Press Start 2P',monospace;font-size:8px;color:#fbbf24;flex-shrink:0;}
+#gauges{display:flex;gap:6px;flex-wrap:wrap;}
+.gw{display:flex;flex-direction:column;gap:1px;min-width:65px;flex:1;}
+.gl{font-size:11px;color:#8b7fad;display:flex;justify-content:space-between;}
+.gl b{color:#e2d9f3;}
+.gb{height:7px;background:#1a1a2e;border:1px solid #2d2550;overflow:hidden;}
+.gf{height:100%;transition:width .4s,background .4s;}
+#wwrap{flex:1;position:relative;overflow:hidden;}
+#wcanvas{position:absolute;top:0;left:0;image-rendering:pixelated;image-rendering:crisp-edges;}
+#popup{position:absolute;display:none;background:rgba(8,6,20,0.97);border:2px solid #a78bfa;padding:8px 10px;font-size:14px;color:#e2d9f3;max-width:155px;line-height:1.5;z-index:50;pointer-events:none;border-radius:2px;box-shadow:0 0 16px rgba(167,139,250,0.3);}
+.pi{font-size:24px;display:block;text-align:center;}
+.pn{font-family:'Press Start 2P',monospace;font-size:7px;color:#f9a8d4;display:block;text-align:center;margin:3px 0;}
+.pd{font-size:12px;color:#c4b5fd;display:block;text-align:center;line-height:1.4;}
+.ph{font-size:12px;color:#86efac;display:block;text-align:center;margin-top:4px;}
+#cbar{position:absolute;bottom:108px;left:50%;transform:translateX(-50%);background:rgba(8,6,20,0.95);border:2px solid #86efac;padding:6px 12px;font-size:15px;color:#86efac;display:none;z-index:60;white-space:nowrap;}
+#dwrap{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;z-index:60;background:rgba(8,6,20,.95);border:2px solid #f9a8d4;padding:5px 12px;min-width:180px;}
+#dtxt{font-size:16px;color:#f9a8d4;white-space:nowrap;text-align:center;}
+#dbar{height:5px;background:#1a1a2e;margin-top:3px;border:1px solid #3d2560;}
+#dfill{height:100%;background:#f9a8d4;width:0%;transition:width .1s;}
+.flt{position:absolute;font-family:'Press Start 2P',monospace;font-size:9px;pointer-events:none;z-index:80;animation:flu 1.4s ease forwards;}
+@keyframes flu{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-44px)}}
+#log{background:#080712;border-top:2px solid #1d1a30;height:48px;overflow-y:auto;padding:3px 8px;font-size:13px;flex-shrink:0;}
+#log::-webkit-scrollbar{width:3px;}
+#log::-webkit-scrollbar-thumb{background:#2d2550;}
+.le{padding:1px 0;animation:lf .3s ease;}
+@keyframes lf{from{opacity:0}to{opacity:1}}
+.lg{color:#86efac;}.lb{color:#f87171;}.li{color:#a78bfa;}
+#dpad{position:absolute;bottom:12px;left:10px;width:116px;height:116px;z-index:70;}
+.dpb{position:absolute;width:36px;height:36px;background:rgba(50,30,90,0.8);border:2px solid rgba(167,139,250,0.5);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#c4b5fd;cursor:pointer;user-select:none;}
+.dpb:active{background:rgba(100,70,180,0.95);}
+#du{top:0;left:40px;}#dd{bottom:0;left:40px;}#dl{top:40px;left:0;}#dr{top:40px;right:0;}
+#abtn{position:absolute;bottom:18px;right:12px;width:68px;height:68px;background:rgba(124,58,237,0.82);border:3px solid #a78bfa;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:70;cursor:pointer;user-select:none;box-shadow:0 0 14px rgba(167,139,250,0.4);}
+#abtn:active{background:rgba(167,139,250,0.9);transform:scale(.94);}
+#abtnl{font-size:9px;color:#fff;font-family:'Press Start 2P',monospace;line-height:1.4;text-align:center;}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;}
+#ovt{font-family:'Press Start 2P',monospace;font-size:clamp(13px,4vw,24px);text-align:center;line-height:1.7;}
+#ovm{font-size:17px;color:#c4b5fd;text-align:center;line-height:1.7;}
+#ovs{font-family:'Press Start 2P',monospace;font-size:11px;color:#fbbf24;}
+#rply{font-family:'Press Start 2P',monospace;font-size:10px;background:#7c3aed;color:#fff;border:none;padding:12px 22px;cursor:pointer;box-shadow:4px 4px 0 #4c1d95;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div id="title">
+  <div class="emo">🤒</div>
+  <h1>LE SOIGNANT</h1>
+  <p class="sub">Ton proche est malade. Explore l'appartement, ramasse les objets brillants et reviens soigner au lit.</p>
+  <p class="hint">📱 Joystick bas-gauche pour bouger<br>🔵 Bouton A pour prendre / agir</p>
+  <button id="startbtn" onclick="startGame()">▶ JOUER</button>
+</div>
+
+<div id="game">
+  <div id="hud">
+    <div id="hud-top">
+      <div id="fbox">🌡️ 37.5°C</div>
+      <div id="urg">⚠ URGENCE!</div>
+      <div id="dinf">Jour <span id="dn">1</span> — <span id="ht">08:00</span></div>
+      <div id="sbox">✨<span id="sc">0</span></div>
+    </div>
+    <div id="gauges">
+      <div class="gw"><div class="gl">Confort <b id="cv">55%</b></div><div class="gb"><div class="gf" id="cb"></div></div></div>
+      <div class="gw"><div class="gl">Moral <b id="mv">65%</b></div><div class="gb"><div class="gf" id="mb"></div></div></div>
+      <div class="gw"><div class="gl">Faim <b id="hv">45%</b></div><div class="gb"><div class="gf" id="hb"></div></div></div>
+      <div class="gw"><div class="gl">Énergie <b id="ev">70%</b></div><div class="gb"><div class="gf" id="eb"></div></div></div>
+    </div>
+  </div>
+  <div id="wwrap">
+    <canvas id="wcanvas"></canvas>
+    <div id="popup"><span class="pi" id="pi">💊</span><span class="pn" id="pn">Item</span><span class="pd" id="pd">Description</span><span class="ph" id="phe">🔵 Prendre</span></div>
+    <div id="cbar">🎒 <span id="ctxt"></span> — Retourne au lit !</div>
+    <div id="dwrap"><div id="dtxt">Soin...</div><div id="dbar"><div id="dfill"></div></div></div>
+    <div id="dpad">
+      <div class="dpb" id="du">▲</div><div class="dpb" id="dl">◀</div>
+      <div class="dpb" id="dr">▶</div><div class="dpb" id="dd">▼</div>
+    </div>
+    <div id="abtn"><div id="abtnl">A<br>AGIR</div></div>
+  </div>
+  <div id="log"></div>
+</div>
+
+<div id="overlay">
+  <div id="ovt"></div><div id="ovm"></div><div id="ovs"></div>
+  <button id="rply" onclick="restartGame()">↺ REJOUER</button>
+</div>
+
+<script>
+// ===== MAP =====
+// 0=floor 1=wall 9=doorway
+const COLS=20,ROWS=26,TS=32;
+const MAP=[
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,9,0,0,0,0,0,0,9,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,1,9,1,1,1,1,1,1,9,1,1,9,1,1,1,9,1,1,1],
+[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+[1,1,1,9,1,1,1,1,1,1,9,1,1,9,1,1,1,9,1,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,0,0,0,0,0,0,9,0,0,0,0,0,0,9,0,0,0,0,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,1,9,1,1,1,1,1,1,9,1,1,9,1,1,1,9,1,1,1],
+[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+[1,1,9,1,1,1,1,9,1,1,9,1,1,9,1,1,9,1,1,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,9,0,0,0,0,0,0,9,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+
+// Bed tiles (blocked for player)
+const BED={tx:1,ty:11,tw:5,th:4};
+
+// Items
+const ITEMS_PROTO=[
+ {id:'para',  icon:'💊',name:'Paracétamol',   desc:'Fait baisser la fièvre rapidement.',             hint:'🔵 Prendre', loc:'Chambre — armoire', tx:17,ty:2,  cd:200,dur:3, fx:s=>{s.fever=Math.max(36.5,s.fever-1.1);s.comfort=c(s.comfort+12);s.mood=c(s.mood+8);}, sc:50, log:'💊 Il avale le médicament. La fièvre commence à baisser.'},
+ {id:'sponge',icon:'🧽',name:'Éponge humide', desc:'Rafraîchit le front, réduit la fièvre.',         hint:'🔵 Prendre', loc:'Salle de bain',       tx:11,ty:11, cd:80, dur:3, fx:s=>{s.fever=Math.max(36.5,s.fever-0.5);s.comfort=c(s.comfort+18);},              sc:25, log:'🧽 L\'éponge fraîche sur son front le soulage.'},
+ {id:'soup',  icon:'🍲',name:'Soupe chaude',  desc:'Nourrit et réconforte. Aide à guérir.',           hint:'🔵 Prendre', loc:'Cuisine',            tx:9, ty:2,  cd:280,dur:6, fx:s=>{s.hunger=c(s.hunger+45);s.mood=c(s.mood+20);s.comfort=c(s.comfort+12);s.fever=Math.max(36.5,s.fever-0.2);}, sc:45, log:'🍲 Il mange la soupe. \"Merci...\" murmure-t-il.'},
+ {id:'book',  icon:'📖',name:'Seigneur des Anneaux', desc:'Lire à voix haute apaise et remonte le moral.', hint:'🔵 Prendre', loc:'Bureau — étagère',tx:16,ty:3,  cd:180,dur:8, fx:s=>{s.mood=c(s.mood+30);s.comfort=c(s.comfort+8);},                    sc:35, log:'📖 Tu lis à voix haute. Il écoute les yeux fermés.'},
+ {id:'water', icon:'💧',name:'Verre d\'eau',  desc:'Hydrater est essentiel contre la fièvre.',        hint:'🔵 Prendre', loc:'Cuisine — évier',    tx:10,ty:2,  cd:40, dur:1, fx:s=>{s.fever=Math.max(36.6,s.fever-0.14);s.comfort=c(s.comfort+7);s.hunger=c(s.hunger+6);}, sc:10, log:'💧 Il boit à petites gorgées. \"Merci...\"'},
+ {id:'blanket',icon:'🛏️',name:'Couverture',  desc:'Ajuster la couverture améliore le confort.',      hint:'🔵 Prendre', loc:'Chambre — armoire',  tx:4, ty:22, cd:55, dur:1, fx:s=>{s.comfort=c(s.comfort+22);},                                             sc:8,  log:'🛏️ Tu bordes la couverture. Il soupire de bien-être.'},
+ {id:'tea',   icon:'🍵',name:'Tisane',        desc:'Tisane chaude, apaisante. Réduit fièvre et stress.',hint:'🔵 Prendre',loc:'Cuisine',             tx:8, ty:3,  cd:150,dur:3, fx:s=>{s.fever=Math.max(36.5,s.fever-0.35);s.mood=c(s.mood+15);s.comfort=c(s.comfort+10);}, sc:20, log:'🍵 «C\'est chaud... c\'est bon...» soupire-t-il.'},
+ {id:'fruit', icon:'🍊',name:'Orange / vitamine C', desc:'Vitamines pour renforcer l\'immunité.',    hint:'🔵 Prendre', loc:'Cuisine',             tx:11,ty:3,  cd:200,dur:2, fx:s=>{s.hunger=c(s.hunger+15);s.mood=c(s.mood+12);s.energy=c(s.energy+10);}, sc:18, log:'🍊 Il mange l\'orange lentement. «Ça pique la langue...»'},
+ // Bedside (no pickup, interact near bed)
+ {id:'scratch',icon:'✋',name:'Caresser les cheveux',desc:'Gratter la tête et les cheveux noirs frisés le détend profondément.',hint:'🔵 Faire',loc:'Au lit',tx:BED.tx+2,ty:BED.ty-1,bedside:true,cd:55,dur:4,fx:s=>{s.mood=c(s.mood+18);s.comfort=c(s.comfort+14);},sc:15,log:'✋ Tu caresses ses cheveux frisés. Un petit sourire.'},
+ {id:'joke',  icon:'😄',name:'Raconter une blague', desc:'L\'humour est le meilleur remède contre la tristesse.',hint:'🔵 Faire',loc:'Au lit',tx:BED.tx+1,ty:BED.ty-1,bedside:true,cd:50,dur:1,fx:s=>{s.mood=c(s.mood+22);},sc:12,log:'😄 Il glousse malgré lui. «Arrête, ça fait mal de rire!»'},
+ {id:'music', icon:'🎵',name:'Fredonner',     desc:'Une douce mélodie apaise la douleur.',hint:'🔵 Faire',loc:'Au lit',tx:BED.tx,ty:BED.ty-1,bedside:true,cd:80,dur:4,fx:s=>{s.mood=c(s.mood+15);s.comfort=c(s.comfort+10);},sc:15,log:'🎵 Tu fredonnes. Il se détend visiblement.'},
+ {id:'rest',  icon:'😴',name:'Laisser dormir',desc:'Le sommeil est le meilleur remède. Recharge l\'énergie.',hint:'🔵 Faire',loc:'Au lit',tx:BED.tx+3,ty:BED.ty,bedside:true,cd:25,dur:10,fx:s=>{s.energy=c(s.energy+38);s.comfort=c(s.comfort+5);},sc:10,log:'😴 Tu baisses les lumières. Il s\'endort paisiblement.'},
+];
+function c(v){return Math.max(0,Math.min(100,v));}
+
+// ===== STATE =====
+let G={};
+function initState(){
+  G={
+    px:3.5*TS, py:17.5*TS,
+    pdx:0,pdy:0, pdir:'down', pframe:0,pftimer:0,
+    camx:0,camy:0,
+    fever:37.4,comfort:55,mood:65,hunger:45,energy:70,
+    day:1,minute:0,score:0,
+    gameOver:false,
+    items:ITEMS_PROTO.map(it=>({...it,cdUntil:0,carried:false})),
+    carriedItem:null, nearItem:null, nearBed:false,
+    doing:null, doingTimer:0, doingDuration:0,
+    feverDir:1, feverPause:0,
+    urgTimer:0, randTimer:0,
+    keys:new Set(), touches:{up:false,down:false,left:false,right:false},
+    lastTs:null, raf:null, scale:1,
+  };
+}
+
+// ===== CANVAS =====
+let cv,cx2,W,H;
+function setupCanvas(){
+  cv=document.getElementById('wcanvas');
+  cx2=cv.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize',resizeCanvas);
+}
+function resizeCanvas(){
+  const wp=document.getElementById('wwrap');
+  W=wp.clientWidth; H=wp.clientHeight;
+  cv.width=W; cv.height=H;
+  G.scale=Math.min(W/(COLS*TS), H/(ROWS*TS));
+  G.scale=Math.max(0.65,Math.min(G.scale*1.6,2.4));
+}
+
+// ===== FLOOR COLORS =====
+function floorCol(col,row){
+  if(row<7&&col<6)  return '#2a1f3d'; // chambre malade
+  if(row<7&&col<13) return '#1f2a2a'; // cuisine
+  if(row<7)         return '#2a2a1f'; // bureau
+  if(row===8||row===17) return '#1e1e2a'; // corridors
+  if(row<16&&col<7) return '#2a2218'; // salon
+  if(row<16&&col<14)return '#1e2818'; // salle de bain
+  if(row<16)        return '#1a1e28'; // débarras
+  if(col<6)         return '#28201a'; // chambre parents
+  if(col<13)        return '#201a28'; // cellier
+  return '#1a2020';                   // salle de jeux
+}
+
+// ===== DRAW =====
+function draw(){
+  cx2.clearRect(0,0,W,H);
+  const sc=G.scale, ts=TS*sc;
+  cx2.save();
+  cx2.translate(-G.camx*sc,-G.camy*sc);
+
+  // Tiles
+  for(let r=0;r<ROWS;r++){
+    for(let col=0;col<COLS;col++){
+      const v=MAP[r][col];
+      const x=col*ts,y=r*ts;
+      if(v===1){
+        cx2.fillStyle='#090714';
+        cx2.fillRect(x,y,ts,ts);
+        cx2.fillStyle='rgba(255,255,255,0.05)';
+        cx2.fillRect(x,y,ts,ts*0.15);
+      } else {
+        cx2.fillStyle=floorCol(col,r);
+        cx2.fillRect(x,y,ts,ts);
+        cx2.strokeStyle='rgba(255,255,255,0.025)';
+        cx2.lineWidth=1;
+        cx2.strokeRect(x,y,ts,ts);
+      }
+    }
+  }
+
+  // Room name watermarks
+  cx2.globalAlpha=0.07;
+  cx2.fillStyle='#fff';
+  cx2.font=`${ts*0.35}px 'Press Start 2P'`;
+  const rnames=[
+    ['CHAMBRE MALADE',3,4],['CUISINE',9,4],['BUREAU',16,4],
+    ['SALON',3,13],['SALLE DE BAIN',10,13],['STOCKAGE',17,13],
+    ['COULOIR',10,8.5],['COULOIR',10,17.5],
+    ['CH. PARENTS',2,23],['CELLIER',9,23],['JEUX',17,23],
+  ];
+  rnames.forEach(([t,cx3,cy3])=>cx2.fillText(t,cx3*ts,cy3*ts));
+  cx2.globalAlpha=1;
+
+  drawFurniture(ts);
+  drawBed(ts);
+  drawItems(ts);
+  drawPlayerFn(ts);
+  cx2.restore();
+}
+
+function fr(col,x,y,w,h,ts){cx2.fillStyle=col;cx2.fillRect(x*ts,y*ts,w*ts,h*ts);}
+
+function drawFurniture(ts){
+  // Kitchen counter + stove
+  fr('#3d3d3d',7,1,4,1.2,ts); fr('#2a2a2a',7.1,1.1,3.8,1,ts);
+  // burners
+  [[8.2,1.5],[9.2,1.5],[8.2,2.1],[9.2,2.1]].forEach(([bx,by])=>{
+    cx2.fillStyle='#555';cx2.beginPath();cx2.arc(bx*ts,by*ts,ts*0.18,0,Math.PI*2);cx2.fill();
+    cx2.fillStyle='#f97316';cx2.beginPath();cx2.arc(bx*ts,by*ts,ts*0.08,0,Math.PI*2);cx2.fill();
+  });
+  // Sink
+  fr('#777',9.5,3.8,2,1.2,ts);fr('#aaa',9.7,4,1.6,0.9,ts);cx2.fillStyle='#555';cx2.beginPath();cx2.arc(10.5*ts,4.5*ts,ts*0.08,0,Math.PI*2);cx2.fill();
+
+  // Bookshelf bureau
+  fr('#5c3a22',14,1,4,5,ts);
+  const bc=['#ef4444','#3b82f6','#22c55e','#eab308','#8b5cf6','#f97316','#ec4899'];
+  for(let s=0;s<3;s++) for(let b=0;b<5;b++) fr(bc[(b+s*2)%bc.length],14.15+b*0.72,1.1+s*1.5,0.55,1.15,ts);
+  fr('#7c5a3a',14,5,4,1.5,ts); // desk
+  fr('#4a3060',1,1,3,0.6,ts);  // desk ch. malade
+  // Wardrobe ch. malade
+  fr('#5c3a22',1,3,4,3.5,ts);fr('#4a3025',1.15,3.15,1.7,3.2,ts);fr('#4a3025',2.85+0.15,3.15,1.7,3.2,ts);
+  cx2.strokeStyle='#7a5540';cx2.lineWidth=2;cx2.strokeRect(1*ts,3*ts,4*ts,3.5*ts);
+
+  // Sofa salon
+  fr('#4a3060',1,10,5,1.8,ts);fr('#5a4070',1.2,10.2,4.6,1.4,ts);
+  fr('#4a3060',1,10,0.5,1.8,ts);fr('#4a3060',5.5,10,0.5,1.8,ts);
+  // Coffee table
+  fr('#5c3a22',2,12.2,2.8,1.6,ts);
+
+  // Bathroom tub + toilet
+  fr('#9ca3af',8,10,3.5,2,ts);fr('#d1d5db',8.2,10.2,3.1,1.6,ts);
+  fr('#6b7280',12,10,2,1.8,ts);fr('#9ca3af',12.2,10.2,1.6,1.4,ts);
+
+  // Nightstand beside bed
+  fr('#5c3a22',7,11,1.5,2,ts);
+  // Lamp glow
+  cx2.fillStyle=`rgba(253,230,138,${0.25+Math.sin(Date.now()/600)*0.08})`;
+  cx2.beginPath();cx2.arc(7.75*ts,11.8*ts,ts*0.42,0,Math.PI*2);cx2.fill();
+  cx2.fillStyle='#fde68a';cx2.beginPath();cx2.arc(7.75*ts,11.8*ts,ts*0.14,0,Math.PI*2);cx2.fill();
+
+  // Parents room furniture
+  fr('#5c3a22',1,19,3,4,ts);fr('#7a5540',1.1,19.1,2.8,3.8,ts); // bed parents
+  fr('#5c3a22',4.5,20,1.2,1.5,ts); // nightstand
+
+  // Cellier shelves
+  fr('#5c3a22',8,19,4,1,ts);fr('#5c3a22',8,21,4,1,ts);fr('#5c3a22',8,23,4,1,ts);
+
+  // Windows
+  [[1,0,3,0.5],[7,0,4,0.5],[14,0,4,0.5],[15,8,3,0.5]].forEach(([wx,wy,ww,wh])=>{
+    cx2.fillStyle='#1a3050';cx2.fillRect(wx*ts,wy*ts,ww*ts,wh*ts);
+    cx2.strokeStyle='#4a90b0';cx2.lineWidth=2;cx2.strokeRect(wx*ts,wy*ts,ww*ts,wh*ts);
+    cx2.strokeStyle='rgba(74,144,176,0.4)';cx2.lineWidth=1;
+    cx2.beginPath();cx2.moveTo((wx+ww/2)*ts,wy*ts);cx2.lineTo((wx+ww/2)*ts,(wy+wh)*ts);cx2.stroke();
+    // star glow
+    cx2.fillStyle=`rgba(100,180,255,${0.06+Math.sin(Date.now()/800+wx)*0.03})`;
+    cx2.fillRect(wx*ts,(wy+wh)*ts,ww*ts,ts*1.2);
+  });
+}
+
+function drawBed(ts){
+  const bx=BED.tx*ts, by=BED.ty*ts, bw=BED.tw*ts, bh=BED.th*ts;
+  // Frame
+  cx2.fillStyle='#5c3a22';cx2.fillRect(bx,by,bw,bh);
+  // Headboard
+  cx2.fillStyle='#7a5540';cx2.fillRect(bx-3,by-ts*0.5,bw+6,ts*0.55);
+  // Footboard
+  cx2.fillStyle='#6a4a30';cx2.fillRect(bx-3,by+bh-ts*0.3,bw+6,ts*0.35);
+  // Sheet (color shifts with fever)
+  const fv=Math.min(1,(G.fever-36.5)/(41-36.5));
+  const sr=Math.floor(130+fv*120),sg=Math.floor(110-fv*70),sb2=Math.floor(195-fv*140);
+  cx2.fillStyle=`rgb(${sr},${sg},${sb2})`;
+  cx2.fillRect(bx+ts*0.12,by+ts*0.4,bw-ts*0.24,bh-ts*0.5);
+  // Pillow
+  cx2.fillStyle='#f5ede0';cx2.fillRect(bx+ts*0.2,by+ts*0.44,bw-ts*0.4,ts*0.65);
+  cx2.strokeStyle='#d4c0a0';cx2.lineWidth=1.5;cx2.strokeRect(bx+ts*0.2,by+ts*0.44,bw-ts*0.4,ts*0.65);
+
+  // Sick person
+  const hcx=bx+bw/2, hcy=by+ts*0.82, hr=ts*0.3;
+  // Skin
+  cx2.fillStyle='#f4c89a';cx2.beginPath();cx2.arc(hcx,hcy,hr,0,Math.PI*2);cx2.fill();
+  // Fever blush
+  if(G.fever>38){
+    const a=Math.min(0.65,(G.fever-38)/3);
+    cx2.fillStyle=`rgba(255,75,55,${a})`;
+    cx2.beginPath();cx2.arc(hcx-hr*0.44,hcy+hr*0.1,hr*0.27,0,Math.PI*2);cx2.fill();
+    cx2.beginPath();cx2.arc(hcx+hr*0.44,hcy+hr*0.1,hr*0.27,0,Math.PI*2);cx2.fill();
+  }
+  // BLACK curly hair
+  cx2.fillStyle='#111';cx2.beginPath();cx2.arc(hcx,hcy-hr*0.28,hr,Math.PI,0);cx2.fill();
+  for(let i=0;i<7;i++){
+    const ang=Math.PI+(i/6)*Math.PI;
+    cx2.fillStyle='#1a1a1a';
+    cx2.beginPath();cx2.arc(hcx+Math.cos(ang)*hr*0.88,hcy-hr*0.28+Math.sin(ang)*hr*0.88,hr*0.17,0,Math.PI*2);cx2.fill();
+  }
+  // Eyes
+  if(G.energy>25){
+    cx2.fillStyle='#2d1810';
+    cx2.fillRect(hcx-hr*0.36,hcy-hr*0.06,hr*0.17,hr*0.19);
+    cx2.fillRect(hcx+hr*0.19,hcy-hr*0.06,hr*0.17,hr*0.19);
+  } else {
+    cx2.strokeStyle='#2d1810';cx2.lineWidth=1.5;
+    cx2.beginPath();cx2.moveTo(hcx-hr*0.38,hcy+hr*0.02);cx2.lineTo(hcx-hr*0.14,hcy+hr*0.02);cx2.stroke();
+    cx2.beginPath();cx2.moveTo(hcx+hr*0.14,hcy+hr*0.02);cx2.lineTo(hcx+hr*0.38,hcy+hr*0.02);cx2.stroke();
+  }
+  // Mouth
+  cx2.strokeStyle='#c07060';cx2.lineWidth=1.5;
+  if(G.mood>60){cx2.beginPath();cx2.arc(hcx,hcy+hr*0.38,hr*0.18,0.25,Math.PI-0.25);cx2.stroke();}
+  else if(G.mood<30){cx2.beginPath();cx2.arc(hcx,hcy+hr*0.55,hr*0.18,Math.PI+0.25,-0.25);cx2.stroke();}
+  else{cx2.beginPath();cx2.moveTo(hcx-hr*0.18,hcy+hr*0.4);cx2.lineTo(hcx+hr*0.18,hcy+hr*0.4);cx2.stroke();}
+  // Sweat drops
+  if(G.fever>39.2){
+    const t2=Date.now()/400;
+    cx2.fillStyle='rgba(100,200,255,0.8)';
+    cx2.beginPath();cx2.arc(hcx+hr*1.1,hcy-hr*0.2+Math.sin(t2)*2,hr*0.1,0,Math.PI*2);cx2.fill();
+    cx2.beginPath();cx2.arc(hcx-hr*1.1,hcy+Math.cos(t2)*2,hr*0.08,0,Math.PI*2);cx2.fill();
+  }
+  // ZZZ sleeping
+  if(G.energy<30||(G.doing&&G.doing.id==='rest')){
+    cx2.fillStyle='#a78bfa';cx2.font=`bold ${ts*0.28}px VT323`;
+    cx2.fillText('z',hcx+hr+2,hcy-hr);cx2.fillText('Z',hcx+hr+10,hcy-hr-12);
+  }
+
+  // Fever bar above bed
+  const fbx=bx, fby=by-ts*0.55, fbw=bw, fbh=ts*0.22;
+  cx2.fillStyle='#0d0b1a';cx2.fillRect(fbx,fby,fbw,fbh);
+  cx2.strokeStyle='#2d2550';cx2.lineWidth=1.5;cx2.strokeRect(fbx,fby,fbw,fbh);
+  const pct=Math.min(1,(G.fever-36.5)/(41-36.5));
+  const fg=cx2.createLinearGradient(fbx,0,fbx+fbw,0);
+  fg.addColorStop(0,'#4ade80');fg.addColorStop(0.35,'#facc15');fg.addColorStop(0.65,'#f97316');fg.addColorStop(1,'#ef4444');
+  cx2.fillStyle=fg;cx2.fillRect(fbx+2,fby+2,(fbw-4)*pct,fbh-4);
+  // Needle
+  cx2.fillStyle='#fff';cx2.fillRect(fbx+(fbw*pct)-1,fby-3,2,fbh+6);
+  // Temp label
+  cx2.fillStyle='#fff';cx2.font=`bold ${ts*0.26}px 'Press Start 2P'`;
+  cx2.fillText(G.fever.toFixed(1)+'°',fbx+fbw+ts*0.05,fby+fbh*0.85);
+}
+
+function drawItems(ts){
+  const now=Date.now()/1000, t=now*1.2;
+  G.items.forEach(item=>{
+    if(item.bedside||item.carried) return;
+    const ready=now>=item.cdUntil;
+    const ix=(item.tx+0.5)*ts, iy=(item.ty+0.5)*ts;
+    const isNear=G.nearItem&&G.nearItem.id===item.id;
+
+    // Pulsing glow
+    const glowSize=ts*(0.5+Math.sin(t+item.tx*0.7)*0.12);
+    const grd=cx2.createRadialGradient(ix,iy,0,ix,iy,glowSize);
+    if(!ready){
+      grd.addColorStop(0,'rgba(100,100,100,0.08)');grd.addColorStop(1,'rgba(0,0,0,0)');
+    } else if(isNear){
+      grd.addColorStop(0,'rgba(167,139,250,0.55)');grd.addColorStop(1,'rgba(167,139,250,0)');
+    } else {
+      const a=0.22+Math.sin(t*1.3+item.ty)*0.13;
+      grd.addColorStop(0,`rgba(253,230,138,${a+0.12})`);grd.addColorStop(1,'rgba(253,230,138,0)');
+    }
+    cx2.fillStyle=grd;cx2.beginPath();cx2.arc(ix,iy,glowSize,0,Math.PI*2);cx2.fill();
+
+    // Icon with bob
+    const bob=Math.sin(t*1.6+item.tx)*ts*0.05;
+    cx2.globalAlpha=ready?1:0.3;
+    cx2.font=`${ts*0.72}px serif`;
+    cx2.fillText(item.icon,ix-ts*0.36,iy+ts*0.28+bob);
+    cx2.globalAlpha=1;
+
+    // Cooldown timer
+    if(!ready){
+      const rem=Math.ceil(item.cdUntil-now);
+      cx2.fillStyle='rgba(255,255,255,0.55)';cx2.font=`${ts*0.28}px 'Press Start 2P'`;
+      cx2.fillText(rem+'s',ix-ts*0.25,iy+ts*0.55);
+    }
+  });
+}
+
+function drawPlayerFn(ts){
+  // Canvas already has translate(-camx*scale, -camy*scale), so use world px/py directly * scale
+  const sx=G.px*G.scale, sy=G.py*G.scale;
+  const s=ts*0.85;
+  const moving=G.pdx!==0||G.pdy!==0;
+  const bob=moving?Math.sin(Date.now()/110)*s*0.055:0;
+  const legSwing=moving?Math.sin(Date.now()/110)*s*0.09:0;
+
+  // Shadow
+  cx2.fillStyle='rgba(0,0,0,0.22)';cx2.beginPath();cx2.ellipse(sx,sy+s*0.52,s*0.23,s*0.09,0,0,Math.PI*2);cx2.fill();
+  // Body
+  cx2.fillStyle='#5b8dd9';cx2.fillRect(sx-s*0.21,sy-s*0.28+bob,s*0.42,s*0.4);
+  // Head
+  cx2.fillStyle='#f4c89a';cx2.beginPath();cx2.arc(sx,sy-s*0.42+bob,s*0.21,0,Math.PI*2);cx2.fill();
+  // BLONDE hair
+  cx2.fillStyle='#fcd34d';cx2.beginPath();cx2.arc(sx,sy-s*0.5+bob,s*0.21,Math.PI,0);cx2.fill();
+  cx2.fillRect(sx-s*0.21,sy-s*0.5+bob,s*0.42,s*0.1);
+  cx2.fillStyle='#f59e0b';cx2.fillRect(sx+s*0.13,sy-s*0.5+bob,s*0.09,s*0.2);
+  // Eyes
+  if(G.pdir!=='up'){
+    cx2.fillStyle='#2d1810';
+    cx2.fillRect(sx-s*0.1,sy-s*0.46+bob,s*0.065,s*0.065);
+    cx2.fillRect(sx+s*0.035,sy-s*0.46+bob,s*0.065,s*0.065);
+  }
+  // Legs
+  cx2.fillStyle='#1e3a5f';
+  cx2.fillRect(sx-s*0.19,sy+s*0.12+bob,s*0.15,s*0.28+legSwing);
+  cx2.fillRect(sx+s*0.04,sy+s*0.12+bob,s*0.15,s*0.28-legSwing);
+  // Arms
+  cx2.fillStyle='#f4c89a';
+  const as=moving?Math.sin(Date.now()/110)*s*0.07:0;
+  cx2.fillRect(sx-s*0.36,sy-s*0.24+bob+as,s*0.13,s*0.28);
+  cx2.fillRect(sx+s*0.23,sy-s*0.24+bob-as,s*0.13,s*0.28);
+  // Carried item
+  if(G.carriedItem){
+    cx2.font=`${s*0.55}px serif`;
+    cx2.fillText(G.carriedItem.icon,sx+s*0.18,sy-s*0.56+bob);
+  }
+}
+
+// ===== CAMERA =====
+function updateCam(){
+  const sc=G.scale;
+  const tx=G.px-W/(2*sc), ty=G.py-H/(2*sc);
+  const maxX=COLS*TS-W/sc, maxY=ROWS*TS-H/sc;
+  G.camx+=(Math.max(0,Math.min(maxX,tx))-G.camx)*0.13;
+  G.camy+=(Math.max(0,Math.min(maxY,ty))-G.camy)*0.13;
+}
+
+// ===== COLLISION =====
+function isWall(wx,wy){
+  const col=Math.floor(wx/TS),row=Math.floor(wy/TS);
+  if(col<0||col>=COLS||row<0||row>=ROWS) return true;
+  return MAP[row][col]===1;
+}
+function isBed(wx,wy){
+  // pixel-precise with small margin so player can walk right up to bed edge
+  const margin=4;
+  return wx > BED.tx*TS+margin && wx < (BED.tx+BED.tw)*TS-margin
+      && wy > BED.ty*TS+margin && wy < (BED.ty+BED.th)*TS-margin;
+}
+function movePlayer(dx,dy){
+  const r=TS*0.22;
+  const nx=G.px+dx, ny=G.py+dy;
+  // Check x movement
+  const wallX = isWall(nx+r,G.py) || isWall(nx-r,G.py)
+              || isWall(nx+r,G.py-r*0.5) || isWall(nx-r,G.py-r*0.5);
+  const bedX  = isBed(nx+r,G.py) || isBed(nx-r,G.py);
+  // Check y movement
+  const wallY = isWall(G.px,ny+r) || isWall(G.px,ny-r)
+              || isWall(G.px+r*0.5,ny+r) || isWall(G.px-r*0.5,ny+r);
+  const bedY  = isBed(G.px,ny+r) || isBed(G.px,ny-r);
+  if(!wallX && !bedX) G.px=nx;
+  if(!wallY && !bedY) G.py=ny;
+}
+
+// ===== NEAR DETECTION =====
+function detectNear(){
+  G.nearItem=null; G.nearBed=false;
+  const DIST=TS*1.7;
+  // Bed
+  const bcx=(BED.tx+BED.tw/2)*TS, bcy=(BED.ty+BED.th/2)*TS;
+  if(Math.abs(G.px-bcx)<BED.tw*TS/2+DIST&&Math.abs(G.py-bcy)<BED.th*TS/2+DIST) G.nearBed=true;
+  // Items
+  const now=Date.now()/1000;
+  let best=null,bd=Infinity;
+  G.items.forEach(item=>{
+    if(item.bedside||item.carried) return;
+    const ix=(item.tx+0.5)*TS, iy=(item.ty+0.5)*TS;
+    const d=Math.hypot(G.px-ix,G.py-iy);
+    if(d<DIST&&d<bd){bd=d;best=item;}
+  });
+  G.nearItem=best;
+}
+
+// ===== POPUP =====
+function updatePopup(){
+  const pop=document.getElementById('popup');
+  const sc=G.scale;
+
+  let showItem=null;
+  const now=Date.now()/1000;
+
+  if(G.nearBed&&!G.carriedItem&&!G.doing){
+    const bs=G.items.filter(i=>i.bedside&&now>=i.cdUntil);
+    if(bs.length>0) showItem=bs[0];
+  }
+  if(!showItem&&G.nearItem&&!G.doing) showItem=G.nearItem;
+
+  if(G.carriedItem&&G.nearBed){pop.style.display='none';return;}
+  if(!showItem){pop.style.display='none';return;}
+
+  document.getElementById('pi').textContent=showItem.icon;
+  document.getElementById('pn').textContent=showItem.name;
+  document.getElementById('pd').textContent=showItem.desc;
+  const ready=now>=showItem.cdUntil;
+  document.getElementById('phe').textContent=ready?showItem.hint:`⏳ ${Math.ceil(showItem.cdUntil-now)}s`;
+
+  // Position near item or bed
+  let wx,wy;
+  if(showItem.bedside){wx=(BED.tx+BED.tw/2)*TS*sc-G.camx*sc;wy=BED.ty*TS*sc-G.camy*sc-70;}
+  else{wx=(showItem.tx+0.5)*TS*sc-G.camx*sc;wy=(showItem.ty)*TS*sc-G.camy*sc-70;}
+  const pw=160;
+  pop.style.left=Math.max(4,Math.min(W-pw-4,wx-pw/2))+'px';
+  pop.style.top=Math.max(4,wy)+'px';
+  pop.style.display='block';
+}
+
+// ===== ACTION =====
+function pressAction(){
+  if(G.doing||G.gameOver) return;
+  const now=Date.now()/1000;
+
+  // Carrying + near bed → use
+  if(G.carriedItem&&G.nearBed){
+    startDoing(G.carriedItem);
+    G.carriedItem=null;
+    document.getElementById('cbar').style.display='none';
+    return;
+  }
+  // Near bed + bedside action available
+  if(G.nearBed&&!G.carriedItem){
+    const bs=G.items.filter(i=>i.bedside&&now>=i.cdUntil);
+    if(bs.length>0){startDoing(bs[0]);return;}
+  }
+  // Near item → pick up
+  if(G.nearItem&&!G.carriedItem){
+    if(now<G.nearItem.cdUntil){addLog(`⏳ ${G.nearItem.name} : encore ${Math.ceil(G.nearItem.cdUntil-now)}s.`,'info');return;}
+    G.carriedItem=G.nearItem;
+    addLog(`🎒 Tu prends ${G.nearItem.icon} ${G.nearItem.name}. Retourne soigner au lit !`,'info');
+    document.getElementById('ctxt').textContent=`${G.nearItem.icon} ${G.nearItem.name}`;
+    document.getElementById('cbar').style.display='block';
+    return;
+  }
+}
+
+function startDoing(item){
+  G.doing=item; G.doingTimer=0; G.doingDuration=item.dur;
+  document.getElementById('dtxt').textContent=`${item.icon} ${item.name}...`;
+  document.getElementById('dwrap').style.display='block';
+  document.getElementById('dfill').style.width='0%';
+  addLog(item.log,'good');
+}
+
+function finishDoing(){
+  G.doing.fx(G);
+  G.doing.cdUntil=Date.now()/1000+G.doing.cd;
+  G.score+=G.doing.sc;
+  G.doing=null; G.doingTimer=0;
+  document.getElementById('dwrap').style.display='none';
+  clamp(); updateHUD();
+  showFloat('+Soin !',G.px,G.py-38,'#86efac');
+}
+
+// ===== UPDATE =====
+function update(dt){
+  G.minute+=dt*3;
+  if(G.minute>=960){G.minute=0;G.day++;if(G.day>5){winGame();return;}addLog(`🌅 Jour ${G.day} — Tiens bon !`,'info');}
+
+  const spd=TS*3.8*dt;
+  G.pdx=0;G.pdy=0;
+  const k=G.keys,t=G.touches;
+  if(k.has('ArrowLeft')||k.has('q')||k.has('Q')||t.left){G.pdx=-spd;G.pdir='left';}
+  if(k.has('ArrowRight')||k.has('d')||k.has('D')||t.right){G.pdx=+spd;G.pdir='right';}
+  if(k.has('ArrowUp')||k.has('z')||k.has('Z')||t.up){G.pdy=-spd;G.pdir='up';}
+  if(k.has('ArrowDown')||k.has('s')||k.has('S')||t.down){G.pdy=+spd;G.pdir='down';}
+  if(G.pdx&&G.pdy){G.pdx*=0.707;G.pdy*=0.707;}
+  if(G.pdx||G.pdy) movePlayer(G.pdx,G.pdy);
+
+  updateCam(); detectNear(); updatePopup();
+
+  if(G.doing){
+    G.doingTimer+=dt;
+    document.getElementById('dfill').style.width=(Math.min(1,G.doingTimer/G.doingDuration)*100)+'%';
+    if(G.doingTimer>=G.doingDuration) finishDoing();
+  }
+
+  // Fever — very slow
+  updateFever(dt);
+
+  // Stat decay (slow)
+  G.comfort=Math.max(0,G.comfort-dt*0.85);
+  G.mood   =Math.max(0,G.mood   -dt*0.6);
+  G.hunger =Math.max(0,G.hunger -dt*0.5);
+  G.energy =Math.max(0,G.energy -dt*0.38);
+  clamp();
+
+  if(G.fever>=39){G.urgTimer+=dt;if(G.urgTimer>10){G.urgTimer=0;addLog('⚠️ Fièvre à '+G.fever.toFixed(1)+'°C ! Agis !','bad');}}else G.urgTimer=0;
+  document.getElementById('urg').style.display=G.fever>=39?'block':'none';
+
+  G.randTimer+=dt;
+  if(G.randTimer>14+Math.random()*8){G.randTimer=0;randomEvent();}
+
+  if(G.fever<38.5) G.score+=dt*0.25;
+
+  if(G.fever>=41){gameOver('La fièvre a atteint 41°C ! Trop dangereux !');return;}
+  if(G.comfort<=0&&G.mood<=0){gameOver('Il se sent complètement seul et mal en point...');return;}
+
+  updateHUD();
+}
+
+function updateFever(dt){
+  if(G.feverPause>0){G.feverPause-=dt;return;}
+  G.fever+=0.0012*dt*60; // very gentle rise
+  G.fever+=G.feverDir*0.005;
+  if(Math.random()<dt*0.18){G.feverDir*=-1;G.feverPause=2.5+Math.random()*4.5;}
+  if(G.fever<37) G.fever+=dt*0.02;
+  G.fever=Math.max(36.5,Math.min(41.5,G.fever));
+}
+
+function clamp(){
+  ['comfort','mood','hunger','energy'].forEach(k=>G[k]=Math.max(0,Math.min(100,G[k])));
+  G.fever=Math.max(36.5,Math.min(41.5,G.fever));
+}
+
+function randomEvent(){
+  const evs=[
+    {m:'😰 Il a des frissons soudains.',t:'bad',fx:s=>{s.fever+=0.12;s.comfort-=10;}},
+    {m:'💤 Il somnole doucement.',t:'good',fx:s=>{s.energy+=5;}},
+    {m:'😟 «J\'ai vraiment mal à la tête...»',t:'bad',fx:s=>{s.mood-=10;s.comfort-=7;}},
+    {m:'🤢 Il a des nausées passagères.',t:'bad',fx:s=>{s.hunger-=15;s.mood-=7;}},
+    {m:'😌 Il semble un peu mieux.',t:'good',fx:s=>{s.mood+=6;s.comfort+=4;}},
+    {m:'💬 «Tu es encore là ?» murmure-t-il.',t:'bad',fx:s=>{s.mood-=5;}},
+    {m:'🥵 Il transpire beaucoup.',t:'bad',fx:s=>{s.fever+=0.1;s.comfort-=9;}},
+    {m:'🌟 Il dit merci. Tu sens que ça l\'aide.',t:'good',fx:s=>{s.mood+=8;}},
+  ];
+  const ev=evs[Math.floor(Math.random()*evs.length)];
+  addLog(ev.m,ev.t); ev.fx(G); clamp();
+}
+
+// ===== HUD =====
+function updateHUD(){
+  const f=G.fever.toFixed(1);
+  const fb=document.getElementById('fbox');
+  fb.textContent=`🌡️ ${f}°C`;
+  if(G.fever>=40){fb.style.color='#ef4444';fb.style.borderColor='#ef4444';}
+  else if(G.fever>=39){fb.style.color='#f97316';fb.style.borderColor='#f97316';}
+  else if(G.fever>=38){fb.style.color='#fbbf24';fb.style.borderColor='#fbbf24';}
+  else{fb.style.color='#86efac';fb.style.borderColor='#86efac';}
+  gauge('c',G.comfort,'#86efac');gauge('m',G.mood,'#a78bfa');
+  gauge('h',G.hunger,'#fbbf24');gauge('e',G.energy,'#38bdf8');
+  document.getElementById('sc').textContent=Math.round(G.score);
+  document.getElementById('dn').textContent=G.day;
+  const h=Math.floor(G.minute/60)+8,m=Math.floor(G.minute%60);
+  document.getElementById('ht').textContent=`${String(h%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+function gauge(k,val,col){
+  const p=Math.max(0,Math.min(100,val));
+  document.getElementById(k+'v').textContent=Math.round(p)+'%';
+  const b=document.getElementById(k+'b');
+  b.style.width=p+'%';
+  b.style.background=p>60?col:p>30?'#fbbf24':'#ef4444';
+}
+
+// ===== FLOAT =====
+function showFloat(txt,wx,wy,col){
+  const sc=G.scale;
+  const sx=wx*sc-G.camx*sc, sy=wy*sc-G.camy*sc;
+  const wp=document.getElementById('wwrap');
+  const d=document.createElement('div');
+  d.className='flt';d.textContent=txt;d.style.left=sx+'px';d.style.top=sy+'px';d.style.color=col||'#fff';
+  wp.appendChild(d);setTimeout(()=>d.remove(),1400);
+}
+
+// ===== LOG =====
+function addLog(msg,type){
+  const log=document.getElementById('log');
+  const d=document.createElement('div');d.className='le l'+(type||'i');d.textContent=msg;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+  while(log.children.length>40)log.removeChild(log.firstChild);
+}
+
+// ===== LOOP =====
+function loop(ts){
+  if(G.gameOver) return;
+  const dt=Math.min((ts-(G.lastTs||ts))/1000,0.1);
+  G.lastTs=ts;
+  update(dt);
+  draw();
+  G.raf=requestAnimationFrame(loop);
+}
+
+// ===== WIN/LOSE =====
+function gameOver(msg){
+  G.gameOver=true;cancelAnimationFrame(G.raf);
+  document.getElementById('ovt').textContent='💀 GAME OVER';
+  document.getElementById('ovt').style.color='#ef4444';
+  document.getElementById('ovm').textContent=msg;
+  document.getElementById('ovs').textContent='Score: '+Math.round(G.score);
+  document.getElementById('overlay').style.display='flex';
+}
+function winGame(){
+  G.gameOver=true;cancelAnimationFrame(G.raf);
+  document.getElementById('ovt').textContent='🎉 GUÉRISON !';
+  document.getElementById('ovt').style.color='#86efac';
+  document.getElementById('ovm').textContent='5 jours de soins. Il est guéri grâce à toi !';
+  document.getElementById('ovs').textContent='Score final: '+Math.round(G.score)+' pts';
+  document.getElementById('overlay').style.display='flex';
+}
+
+// ===== INPUT =====
+let inputReady=false;
+function setupInput(){
+  if(inputReady) return;
+  inputReady=true;
+
+  document.addEventListener('keydown',e=>{
+    if(!G||G.gameOver) return;
+    G.keys.add(e.key);
+    if([' ','Enter'].includes(e.key)){e.preventDefault();pressAction();}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
+  });
+  document.addEventListener('keyup',e=>{if(G)G.keys.delete(e.key);});
+  // Release all touches on mouseup anywhere
+  document.addEventListener('mouseup',()=>{if(G)Object.keys(G.touches).forEach(k=>G.touches[k]=false);});
+  document.addEventListener('touchend',()=>{if(G)Object.keys(G.touches).forEach(k=>G.touches[k]=false);});
+
+  const dirs={du:'up',dd:'down',dl:'left',dr:'right'};
+  Object.entries(dirs).forEach(([id,dir])=>{
+    const el=document.getElementById(id);
+    el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(G)G.touches[dir]=true;},{passive:false});
+    el.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();if(G)G.touches[dir]=false;},{passive:false});
+    el.addEventListener('mousedown',e=>{e.preventDefault();if(G)G.touches[dir]=true;});
+  });
+  const ab=document.getElementById('abtn');
+  ab.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();pressAction();},{passive:false});
+  ab.addEventListener('mousedown',e=>{e.preventDefault();pressAction();});
+}
+
+// ===== START =====
+function startGame(){
+  document.getElementById('title').style.display='none';
+  document.getElementById('game').style.display='flex';
+  initState();setupCanvas();setupInput();
+  addLog('🏥 Ton proche est malade. Explore l\'appartement, ramasse les objets brillants.','info');
+  addLog('💡 Rapporte-les au lit et appuie sur A pour soigner !','info');
+  G.lastTs=null;
+  requestAnimationFrame(loop);
+}
+function restartGame(){
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('log').innerHTML='';
+  cancelAnimationFrame(G.raf);
+  initState();resizeCanvas();
+  addLog('🏥 Nouvelle partie !','info');
+  G.lastTs=null;requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
